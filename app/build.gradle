@@ -1,0 +1,28 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace = 'art.pocket.yidu'
+    compileSdk = 37
+    defaultConfig {
+        applicationId = 'art.pocket.yidu'
+        minSdk = 29
+        targetSdk = 37
+        versionCode = 1
+        versionName = '0.1'
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+        encoding = 'UTF-8'
+    }
+    buildTypes {
+        release {
+            // Classroom preview. Each developer signs with their own local debug key.
+            signingConfig = signingConfigs.debug
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+}

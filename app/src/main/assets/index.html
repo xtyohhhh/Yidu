@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ece6de">
+<title>已读 · 海边来信</title>
+<style>
+* { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+body,html {width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;}
+body {display:grid;place-items:center;background:#e5dcd1;color:#292d46;font:14px "Noto Sans SC","Microsoft YaHei",sans-serif;user-select:none;-webkit-user-select:none;}
+main {position:relative;width:min(100vw,66vh);height:100%;overflow:hidden;isolation:isolate;box-shadow:0 8px 50px #463f4125;touch-action:none;}
+canvas {position:absolute;inset:0;width:100%;height:100%;display:block;}
+button {cursor:pointer;background:none;border:none;color:inherit;display:flex;align-items:center;justify-content:center;padding:0;gap:6px;white-space:nowrap;min-height:40px;font:inherit;font-weight:500;}
+button:active {transform:scale(.96)}
+button:focus-visible {outline:2px solid #fe7a5e;outline-offset:2px}
+svg {display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;}
+#start {background:#292d46;color:#fff9ed;font-weight:600;position:absolute;bottom:calc(5.6% + env(safe-area-inset-bottom,0px)/3);left:7%;width:86%;height:7.2%;border-radius:70px;font-size:clamp(14px,2vh,18px);letter-spacing:2px;box-shadow:0 5px 15px #272a4318;}
+#start svg {width:23px;height:23px;stroke:#ffb08b;stroke-width:1.8}
+#deck {position:absolute;bottom:0;left:0;width:100%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 5% max(2.5%,env(safe-area-inset-bottom,0px));column-gap:6px;font-size:13px;color:#fff8ee;background:linear-gradient(transparent,#171832ba);}
+#deck.light {background:none;color:#282b47}
+#bar{width:100%;height:25px;display:flex;align-items:center;margin:0;cursor:pointer;touch-action:none}
+#bar div {height:2px;border-radius:2px;background:#fffc;position:relative;width:100%}
+.light #bar div {background:#24213b3b}
+#bar i {height:2px;display:block;position:relative;background:#ff8462;border-radius:2px}
+#bar i:after {width:10px;height:10px;border-radius:100%;position:absolute;right:-5px;top:-4px;background:#ff8462;content:''}
+#toggle,#replay{width:38px}
+#save {padding:0 13px;background:#fff7e5;color:#2b2947;border-radius:40px;font-weight:600;min-height:36px}
+#save svg{width:16px}
+#time{font-size:12px;font-variant-numeric:tabular-nums;margin-right:auto}
+#mode{margin-left:auto;min-width:60px}
+#mode svg{width:17px}
+#toast{position:absolute;bottom:20%;left:50%;transform:translateX(-50%);color:#fffaf4;background:#24283de3;padding:10px 16px;border-radius:8px;text-align:center;white-space:nowrap;font-size:13px;}
+[hidden],main.clean button,main.clean #deck,main.clean #toast {display:none!important}
+@media(max-width:340px),(max-height:510px){#time{display:none}#deck{padding:4px 5% 5px;font-size:12px}#save{padding:0 8px}#mode{margin:0 auto}#toggle,#replay{width:30px}}
+</style>
+</head>
+<body>
+<main>
+<canvas id="art" aria-label="已读，海边来信。点击画面可暂停或继续播放。"></canvas>
+<button id="start"><svg viewBox="0 0 24 24"><path d="M2 12l5 5L18 6M11 15l2 2L23 7"/></svg>全部已读</button>
+<div id="deck" hidden>
+<div id="bar" role="slider" tabindex="0" aria-label="时间轴" aria-valuemin="0" aria-valuemax="100"><div><i></i></div></div>
+<button id="toggle" aria-label="播放"><svg viewBox="0 0 24 24"></svg></button>
+<button id="replay" aria-label="回到开头"><svg viewBox="0 0 24 24"><path d="M3 5v6h6M3.5 10a8.7 8.7 0 1 1 .5 6"/></svg></button>
+<span id="time"></span>
+<button id="mode" aria-label="切换光景"><svg viewBox="0 0 24 24"></svg><span>余晖</span></button>
+<button id="save"><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M3 14v5q0 2 2 2h14q2 0 2-2v-5"/></svg>存壁纸</button>
+</div>
+<span id="toast" role="status" hidden></span>
+</main>
+<script src="sea.js"></script>
+<script src="film.js"></script>
+</body>
+</html>
