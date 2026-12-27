@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Notebook" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/rust</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <color name="paper">#FAF5EC</color>
+    <color name="rust">#A5452E</color>
+    <color name="dim">#635C6B</color>
+    <string name="all">全部记录</string>
+    <string name="leave">‹ 返回</string>
+    <string name="create">＋ 写一笔</string>
+    <string name="tip">轻触修改，长按可完成、顺延或删除。</string>
+    <string name="read_only">已收好的那一天，按记录时间从晚到早排列。</string>
+    <string name="quiet">这一天留了一片空白。</string>
+    <string name="note">随记</string>
+    <string name="task">待办</string>
+    <string name="placeholder">写下今天想记住的小事</string>
+    <string name="write">写一笔</string>
+    <string name="edit">修改记录</string>
+    <string name="record_time">记录时间　%1$s</string>
+    <string name="guard">请输入内容</string>
+    <string name="save">保存</string>
+    <string name="remove">删除</string>
+    <string name="confirm">确认删除这条记录？</string>
+    <string name="failed">读取失败，原记录已保留</string>
+    <string name="done">已完成</string>
+    <string name="later">留到明天</string>
+    <string name="mark_done">标记完成</string>
+    <string name="undo">取消完成</string>
+    <string name="keep_today">取消顺延</string>
+    <string name="from_date">　由 %1$s 顺延</string>
+</resources>

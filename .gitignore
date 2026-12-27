@@ -9,3 +9,13 @@ build/
 **/.cxx/
 **/.externalNativeBuild/
 验收/
+试用/
+*.log
+*.db
+*.db-*
+*.p12
+*.pem
+*.local
+*.tmp
+__pycache__/
+*.pyc

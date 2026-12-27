@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:paddingHorizontal="22dp" android:paddingVertical="12dp">
+        <RadioGroup android:id="@+id/kinds" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <RadioButton android:id="@+id/note" android:text="@string/note" android:layout_width="0dp"
+                android:layout_weight="1" android:layout_height="48dp"/>
+            <RadioButton android:id="@+id/task" android:text="@string/task" android:layout_width="0dp"
+                android:layout_weight="1" android:layout_height="48dp"/>
+        </RadioGroup>
+        <EditText android:id="@+id/text" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="top|start" android:hint="@string/placeholder" android:minLines="3" android:maxLines="6"
+            android:maxLength="240" android:inputType="textCapSentences|textMultiLine" android:importantForAutofill="no"/>
+        <Button android:id="@+id/clock" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/ink" style="?android:attr/borderlessButtonStyle"/>
+    </LinearLayout>
+</ScrollView>

@@ -20,7 +20,7 @@ const palettes=[
  hills:['#ae7290','#715481','#443c6a','#302f55','#212342','#151a34'],
  sea:['#f0a282','#995f7d','#534b79','#302e56','#1e2140'],light:'#ffe1a6',white:'#f9edd5',beam:'#ffac56'}
 ];
-let c,H,h,t,p,mode,sx,sy,r,seed;
+let c,H,h,t,p,mode,sx,sy,r,seed,day,layout;
 const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 const lerp=(a,b,k)=>a+(b-a)*k;
 const clamp=x=>min(1,max(0,x));
@@ -87,13 +87,13 @@ function texture(){
 // The badge holds attention as the interface comes off the page.
 function sun(){
  const a=at(.05,1.3),f=at(1.4,15.7);
- sx=190+68*at(.7,8)-16*at(8,16);
- sy=H*.118-8+a*H*.08+f*(h-H*.198-22)+(mode===2?-24:0)*at(12,18);
+ sx=128+130*at(.7,8)+(day.skyX-16)*at(8,16);
+ sy=H*.123+a*H*.072+f*(h-H*.195-22+day.at/120)+(mode===2?-29:0)*at(12,18);
  r=13+29*at(1,9);
  glow(sx,sy,220,p.glow,at(1,9)*.55);
  glow(sx,sy,82,p.glow,at(2,10)*.4);
  box(sx-r-8*(1-a),sy-r,2*r+16*(1-a),2*r,r,grad(sy-r,sy+r,p.sun.map(v=>mix(red,v,at(1,9)))));
- group(1-at(.1,.95),()=>text('99+',sx,sy+.6,13,'#fffaf1',700,'center'));
+ group(1-at(.1,.95),()=>text(day.rows.length>99?'99+':String(day.rows.length),sx,sy+.6,13,'#fffaf1',700,'center'));
 }
 // A cloud is built up like successive printings, with a light lower rim.
 function cloud(x,y,w,b,key,opacity) {
@@ -145,63 +145,44 @@ function sky(){
  const k=at(.08,8),night=at(1,8);
  rect(0,0,W,H,grad(0,h,p.sky.map(a=>mix(paper,a,k)),[0,.34,.65,.91,1]));
  group(night*.55,()=>{
-  seed=3511;
+  seed=3511^day.seed;
   for(let i=0;i<76;i++){
    const y=rng()*h;
    ellipse(rng()*395-5+t*1.5,y,(7+rng()*70)*(.18+y/h),.15+rng()*.75,p.cloud[2]+'5a')
   }
  });
  if(mode===2)group(night,()=>{
-  seed=243;
+  seed=243^day.seed;
   for(let i=0;i<94;i++)circle(rng()*W,rng()*h*.62,rng()*.8+.15,'#ffebcbbe')
  });
  sun();
  cloud(31+t*.6,h*.63,187,23,183,at(3,9)*.58);
+  for(let j=2;j<day.clouds;j++)cloud(68+(day.seed%257+j*153)%302+t*(j%2?-1:1),h*(.12+.064*j),106+21*Math.sin(day.angle+j),14+j,20+j,at(3+j*.25,10)*.58);
  cloud(351-t*.8,h*.81,133,13,81,at(3,10)*.8);
  cloud(152+t*.48,h*.756,97,11,82,at(4,11)*.63);
  cloud(401-t*1.2,h*.52,191,36,708,at(2.9,9)*.62);
  cloud(4+t,h*.838,126,12,933,at(4,9)*.5);
 }
-function arrival(j) {
- const k=at(.72+j*.46,5.1+j*.5),y0=H*(.228+j*.083),x0=27+j*37;
- const w0=j?299:290, b0=min(53,H*.068);
- const cx=lerp(x0+w0/2,(j?338:31)+t*(j?-.7:.85),k);
- const cy=lerp(y0,h*(j?.229:.42),k);
- group(1-at(3.1+j*.48,5.1+j*.5),()=>{
-  const w=lerp(w0,221,k),b=lerp(b0,18,k);
-  box(cx-w/2,cy-b/2,w,b,lerp(14,30,k),j?mix('#e6e2f0',p.cloud[1],k):'#fffdf8');
-  group(1-at(.92+j*.42,2.35+j*.42),()=>{
-   const ax=cx-w/2+25,ay=cy;
-   c.save();c.beginPath();c.arc(ax,ay,16,0,tau);c.clip();
-   rect(ax-17,ay-16,34,32,grad(ay-16,ay+16,j?['#e9b29c','#ea774c']:['#677094','#eaa18e','#ffe7ab']));
-   circle(ax+(j?4:-4),ay-4,5.6,'#ffedb4');
-   if(!j){
-    poly([ax-18,ay+8,ax-6,ay+1,ax,ay+4,ax+10,ay-3,ax+18,ay+6,ax+18,ay+16,ax-18,ay+16],'#704966');
-    rect(ax-18,ay+8,36,9,'#42405c')
-   } else {poly([ax-16,ay+10,ax-3,ay-9,ax+3,ay+1,ax+8,ay-3,ax+18,ay+11,ax+18,ay+16,ax-16,ay+16],'#965c6e')}
-   c.restore();
-   text(j?'小满':'项目群',ax+27,cy-9,11.2,muted,500);
-   text(j?'快看窗外，今天的晚霞好漂亮。':'最终版还要再改一处。',ax+27,cy+8,13.4,ink,500);
-   text(j?'18:42':'18:41',cx+w/2-13,cy-9,10.6,muted,400,'right');
-  })
+function arrival(j){
+ const note=day.notes[j],pos=layout.notes[j];
+ if(!note)return;
+ const k=at(.55+j*.55,4.95+j*.66);
+ const cx=lerp(pos.x+pos.w/2,(j?330:43)+t*(j?-.7:.85)+sin(day.angle+j)*18,k);
+ const cy=lerp(pos.y,h*(j?.234:.42),k);
+ group(1-at(2+j*.35,4.4+j*.4),()=>{
+  const w=lerp(pos.w,214,k),b=lerp(pos.b,15,k);
+  box(cx-w/2,cy-b/2,w,b,lerp(14,25,k),mix(j?'#e9e4ef':'#fffdf8',p.cloud[1],k));
  });
- cloud(cx,cy+9*k,j?213:243,j?48:41,j+10,at(2.15+j*.45,4.8+j*.46)*.99)
+ cloud(cx,cy+9*k,185+Math.min(70,note.text.length*4),j?48:41,j+10+(day.seed%19),at(1.7+j*.56,4.7+j*.55)*.98);
 }
+// Text lives in the real interactive list. Only the paper and shape move on the canvas.
 function heading(){
- group(1-at(.43,1.83),()=>{
-  const y=H*.054;
-  ticks(29,y,17,red,2);
-  text('已读',55,y,14,ink,700);
-  text('18:42',361,y,14,ink,500,'right');
-  text('通知中心',27,H*.118,32,ink,700);
-  line([28,H*.166,362,H*.166],'#292c4629');
-  text('今天',360,H*.12,13,muted,400,'right');
+ group(1-at(.35,1.7),()=>{
+   text(day.title||'今天',27,H*.123,31,ink,700);
+   text(day.key.split('-').join(' / '),362,H*.123,13,muted,500,'right');
+   line([27,H*.16,363,H*.16],'#292c4627');
  });
 }
-
-
-// The same sampled polyline is used for the usage chart and for the headland.
-const chart=[.34,.21,.33,.75,.52,.61,.39,.45,.27,.33,.16,.42,.38,.27,.52,.85,.66,.91];
 const ridge=[
  [107,101,118,130,114,101,97,72,68,50,24,8,4,7,0,13,27,49],
  [63,78,94,78,81,60,49,36,32,18,1,-7,-6,0,12,32,25,51],
@@ -213,21 +194,22 @@ function interpolateRow(row,u) {
  return lerp(row[i],row[min(i+1,row.length-1)],s-i);
 }
 function mountains(){
- const k=at(2.3,8.2),fade=1-at(2.4,4.6);
+ const chart=day.chart;
+ const {x:x0,w:width,y:base,f:k}=Coast.axis(H,t),fade=1-at(2.4,4.6);
  group(fade,()=>{
-  text('屏幕使用时间',28,H*.396,14,ink,600);
-  text('6 小时 37 分钟',361,H*.396,14,ink,600,'right');
-  for(let i=0;i<3;i++)line([29,H*(.439+.04*i),361,H*(.439+.04*i)],'#64618328',.9);
-  ['00','06','12','18'].forEach((str,i)=>text(str,28+111*i,H*.541,10,muted,400,i===3?'right':i===0?'left':'center'));
+  text('一天的节奏',28,H*.392,14,ink,600);
+  text(day.rows.length+' 笔',361,H*.392,13,muted,500,'right');
+  for(let i=0;i<2;i++)line([29,H*(.438+.048*i),361,H*(.438+.048*i)],'#64618328',.9);
+  ['00','06','12','18','24'].forEach((str,i)=>text(str,28+83.4*i,H*.554,10,muted,400,i===4?'right':i===0?'left':'center'));
  });
- const x0=lerp(29,-3,k),width=lerp(332,396,k),base=lerp(H*.519,h,k);
+
  const points=[];
  for(let i=0;i<=204;i++){
   const u=i/204;
   const peak=interpolateRow(chart,u);
   const noise=(sin(i*.71)*1.6+sin(i*.34)*1.8+sin(i*2.6)*.76+sin(i*.177)*3.1);
-  const ht=interpolateRow(ridge[0],u)+noise;
-  points.push(x0+width*u,base-lerp(peak*H*.097,ht,k));
+  const ht=max(-2,interpolateRow(ridge[0],u)+interpolateRow(day.ridge,u)+noise);
+  points.push(x0+width*u,base-lerp(peak*H*.107,ht,k));
  }
  const face=grad(base-126,base,[mix('#555678',p.hills[0],k),mix('#efded4',p.sky[4],k)]);
  poly([...points,x0+width,base,x0,base],face);
@@ -242,10 +224,10 @@ function mountains(){
  for(let j=1;j<=3;j++){
   const f=at(4+j*.67,8.3+j*.67);
   group(f,()=>{
-   const land=[],bottom=h+6;
+   const land=[],bottom=base+6;
    for(let i=0;i<=232;i++){
     const u=i/232;
-    let d=interpolateRow(ridge[j],u)+(sin(i*.75+j)*.8+sin(i*.392+j)*1.5+sin(i*2.886+j)*.98+sin(i*.127)*2);
+    let d=interpolateRow(ridge[j],u)+interpolateRow(day.ridge,u)*(.69-j*.16)+(sin(i*.75+j)*.8+sin(i*.392+j)*1.5+sin(i*2.886+j)*.98+sin(i*.127)*2);
     land.push(-3+u*396,bottom-(d+6)*f);
    }
    poly([...land,394,bottom,-4,bottom],grad(h-82,h+10,[p.hills[j],mix(p.hills[j],p.sky[4],.38)]));
@@ -257,65 +239,59 @@ function mountains(){
   });
  }
 }
-// One row of voice bars broadens into the bands of light on the water.
+// The chart baseline is one continuous stroke. Its echoes travel downward, leaving
+// bands of light on the water. There is no second waveform or independent widget.
 function water(){
- const k=at(4.95,9.55), q=at(6.25,10.3);
- const y0=H*.788,barY=lerp(y0,h,k);
- const swell=at(5,6.5)*(1-at(7.25,9.4));
- const ripple=u=>swell*(9*sin(u*.032+2.9*t)+3*sin(u*.073-2.4*t)+1.7*cos(u*.152+1.45*t));
- group(1-at(4.9,6.1),()=>{
-  line([28,H*.745,362,H*.745],'#292c4620');
-  circle(46,y0,17,ink);poly([42,y0-6,42,y0+6,52,y0],'#fff4e2');
-  text('0:18',362,y0,12,muted,500,'right')
- });
- const rim=[];
- if(k>0){
-  for(let i=-2;i<=W+2;i+=2)rim.push(i,barY-.45+ripple(i));
-  // Let successive wave crests sink into translucent ink, without a sheet edge.
-  group(at(5.4,9.55),()=>{
-   poly([...rim,W+3,H,-3,H],grad(barY,H,p.sea,[0,.14,.42,.69,1]));
-   line(rim,p.light,1.12);
-  });
-  group(swell,()=>{
-   const tint=grad(barY-10,barY+H*.17,[p.light+'e0',p.sea[1]+'73',p.sea[2]+'00'],[0,.32,1]);
-   poly([...rim,W+3,H,-3,H],tint);
-   for(let row=1;row<6;row++){
-    let wave=[];
-    for(let x=-3;x<=W+3;x+=3){
-     const echo=ripple(x-row*5)*(.95-row*.105);
-     wave.push(x,barY+echo+row*(3+k*17)+row*.85*cos(t*3+x*.056));
-    }
-    line(wave,row%2?p.hills[3]+'4a':p.light+'c5',1.4-row*.16);
-   }
-  });
+ const axis=Coast.axis(H,t);
+ const k=at(4.1,9.2),q=at(5.6,10.2),base=axis.y;
+ const swell=at(4.2,6.6)*(1-at(7.35,10.15));
+ function wave(u,row){
+  const x=axis.x+axis.w*u;
+  const peak=interpolateRow(day.chart,u);
+  const pulse=(.48+peak)*swell*sin(Math.PI*u);
+  return (8*sin(x*.041+2.4*t*day.wind+day.angle-row*.66)
+     +3.2*cos(x*.085-t*1.65-row*.38)+1.8*cos(x*.183+t))*pulse
  }
- seed=873;
- group(1-at(8.2,9.6),()=>{
-  for(let i=0;i<61;i++){
-   const u=i/60,span=at(5.02,7.36),barX=lerp(75+u*243,u*W,span);
-   const b=(4+pow(rng(),1.5)*23)*(1-.68*abs(sin(u*10)));
-   const bh=lerp(b,.72,at(6.04,8.65))*(1+swell*1.25),bw=lerp(2.4,4+rng()*9,at(6.95,9.3));
-   const by=barY+ripple(barX);
-   box(barX-bw/2,by-bh/2,bw,bh,2,mix('#514e67',p.hills[1],k));
-   group(swell,()=>box(barX-bw/2,by-bh/2,bw,bh*.46,2,p.light+'b2'));
+ function crest(row){
+  const pts=[];
+  for(let j=0;j<=112;j++){
+    const u=j/112;
+    const y=base+(row?row*(2+k*13):0)+wave(u,row)*(1-.074*row);
+    pts.push(axis.x+u*axis.w,y)
   }
+  return pts
+ }
+ const rim=crest(0);
+ group(1-at(8.5,10.2),()=>line(rim,mix('#716980',p.light,k),1.05+.55*swell));
+ group(at(4.65,9.4),()=>{
+   // Transparent at the advancing edge, even on a tall screen.
+   const front=lerp(base+28,H+H*.45,k);
+   poly([-1,base,...rim,W+1,base,W+1,H,-1,H],grad(base,front,
+     [p.sea[0],p.sea[1],p.sea[2],p.sea[3],p.sea[4],p.sea[4]+'00'],[0,.097,.29,.477,.69,1]));
+ });
+ group(swell,()=>{
+   for(let row=1;row<10;row++){
+     const fade=at(4.25+row*.24,5.5+row*.24);
+     group(fade*(1-row*.064),()=>line(crest(row),
+       row%2?p.hills[3]+'75':p.light+'e3',1.65-row*.082));
+   }
  });
  group(q,()=>{
-  c.beginPath();c.moveTo(rim[0],rim[1]);
+  c.beginPath();c.moveTo(-1,base);c.lineTo(rim[0],rim[1]);
   for(let n=2;n<rim.length;n+=2)c.lineTo(rim[n],rim[n+1]);
-  c.lineTo(W,H);c.lineTo(0,H);c.clip();
-  glow(sx,barY+25,128,p.glow,.37*q);
-  seed=13713;
+  c.lineTo(W,base);c.lineTo(W,H);c.lineTo(0,H);c.clip();
+  glow(sx,base+25,128,p.glow,.37*q);
+  seed=13713^day.seed;
   for(let i=0;i<475;i++){
    const depth=pow(rng(),1.75);
-   const y=lerp(barY,H,depth),x=rng()*420-15;
+   const y=lerp(base,H,depth),x=rng()*420-15;
    let l=(.2+depth)*rng()*43+2;
    const col=(i%3===1?p.hills[4]:p.light);
    const drift=sin(t*1.7+depth*64+rng())*(3+depth*9);
    ellipse(x+drift,y,l,.14+depth*rng()*1.45,col+(i%4?'23':'41'))
   }
   for(let i=0;i<148;i++){
-   const a=pow(i/148,1.88),y=barY+a*H*.337;
+   const a=pow(i/148,1.88),y=base+a*H*.337;
    const x=sx+(rng()-.5)*(61-a*29)+sin(8*y+t*1.4)*(4+a*16);
    const l=2+rng()*(19-5*a);
    const col= i%4?p.light:p.white;
@@ -325,123 +301,209 @@ function water(){
   }
  });
 }
-function shore(){
- const enter=at(7.15,10.2);
- group(enter,()=>{
-  c.translate(0,24*(1-enter));
-  poly([0,h-12,51,h-4,92,h+1,130,h+4,160,h+11,183,h+13,199,h+20,120,h+24,66,h+33,0,h+41],p.hills[3]);
-  seed=515;
-  for(let i=0;i<45;i++){
-   const x=rng()*155,w=2+rng()*8,y=h+10-16*(1-x/155),b=3+rng()*11;
-   rect(x,y-b,w,b+2,mix(p.hills[2],p.hills[4],rng()));
-   if(i%3===1)rect(x+1,y-b+1,1.35,2,p.light)
+// Coordinates and motion are recomputed from absolute time, including during reverse playback.
+function boatHull(v){
+ const count=day.boat.panels,shade=p.hills[5];
+ for(let i=0;i<count;i++){
+  const slot=layout.tasks[i],x0=slot.x,y0=slot.y-slot.b/2;
+  const k=at(6.52+i*.17,9.82+i*.19);
+  const startColor=day.tasks[i].state==='done'?'#e3deeb':'#e9e3d9';
+  const wall=mix(startColor,shade,k);
+  if(!k){box(x0,y0,slot.w,slot.b,10,startColor);continue}
+  // Fold each rounded task into a distinct plank. Adjacent planks share an edge.
+  const angle=-sin(k*Math.PI)*(.085-.085*i);
+  const arc=sin(k*Math.PI)*(6+i*4);
+  function corner(u,bottom){
+   const part=(i+u)/count,xx=bottom?-36+73*part:-49+103*part;
+   const yy=bottom?4+2.3*sin(Math.PI*part)-part*3:-10+4.3*sin(Math.PI*part)-6*part**5;
+   const tx=v.x+v.scale*(xx*cos(v.roll)-yy*sin(v.roll));
+   const ty=v.y+v.scale*(xx*sin(v.roll)+yy*cos(v.roll));
+   return [lerp(x0+slot.w*u,tx,k),lerp(y0+slot.b*bottom,ty,k)-arc+slot.w*angle*(u-.5)]
   }
-  for(let i=0;i<105;i++){
-   const x=rng()*190,y=h+20+(1-x/190)*rng()*49;
-   ellipse(x+sin(y*1.8+t*2)*4,y,1+rng()*15,.18+rng()*1.35,i%6?p.hills[4]+'68':p.light+'ae')
-  }
- });
-}
-function house(x,y,w,b,i) {
- const left=i%2===0;
- const wall=left?mix(p.hills[2],p.beam,.46):p.hills[3];
- rect(x,y-b,w,b,p.hills[4]);rect(x+w*.59,y-b,w*.41,b,wall);
- poly([x-1,y-b,x+w*.26,y-b-3,x+w*.8,y-b-3,x+w+1,y-b],p.hills[4]);
- for(let xx=x+2;xx<x+w-1;xx+=4.3){
-  for(let yy=y-b+2;yy<y-1;yy+=4.8){
-   rect(xx,yy,1.5,2,(round(xx*4+yy*8)%3===1)?p.light:p.hills[5])
-  }
- }
-}
-// Task rectangles become the first row of houses. The checkbox becomes a lit window.
-function town(){
- const bank=at(7.2,10.4);
- group(1-at(6.25,7.8),()=>{
-  text('今晚待办',28,H*.598,14,ink,600);text('3 项',362,H*.598,12,muted,400,'right');
- });
- group(bank,()=>{
-  c.translate(0,17*(1-bank));
-  for(let i=0;i<14;i++)house(i*11-3,h+9+i*.61,9+(i%4),6+abs(sin(i*212))*14,i);
-  poly([0,h+2,45,h+1,98,h+12,155,h+17,170,h+19,182,h+17,192,h+21,134,h+22,85,h+27,0,h+42],p.hills[4]);
-  line([13,h+22,98,h+17,177,h+21],p.hills[2],1.4);
- });
- const labels=['交作业','回邮件','改报告'];
- for(let i=0;i<3;i++){
-  const k=at(6.2+i*.49,9.7+i*.48),x=lerp(27+i*115,29+i*32,k);
-  const w=lerp(106,19,k),y=lerp(H*.677,h+9+i*4,k),b=lerp(min(H*.055,41),26-i*3,k);
-  box(x,y-b*(.5+.5*k),w,b,10*(1-k),mix('#e8e2d8',p.hills[3],k));
-  box(x+lerp(11,4,k),y-b*(.5+.5*k)+lerp((b-14)/2,5,k),14-10*k,14-9*k,4*(1-k),mix('#847f86',p.light,k));
-  group(1-smooth(k*2.3),()=>{
-   const ty=y-.5*b*k;
-   const tx=x+lerp(11,4,k),by=y-b*(.5+.5*k)+lerp((b-14)/2,5,k);
-   box(tx+1.2,by+1.2,11.6-10*k,11.6-9*k,3*(1-k),'#e8e2d8');
-   text(labels[i],x+34-14*k,ty+.2,13.5*(1-k*.67),ink,500)
-  });
-  group(at(8.8+i*.49,10.3+i*.49),()=>{
-   poly([x-2,y-b,x+6,y-b-4,x+w-2,y-b-4,x+w+1,y-b],p.hills[4]);
-   rect(x+w-6,y-b+4,3.2,4,p.hills[5]);
-   rect(x+4,y-6,3.5,6,p.hills[5]);rect(x+w-6,y-8,3.2,3.8,p.beam)
+  const a=corner(0,0),b=corner(1,0),d=corner(1,1),e=corner(0,1);
+  c.beginPath();
+  const rad=10*(1-k);
+  c.moveTo((a[0]+b[0])/2,(a[1]+b[1])/2);
+  c.arcTo(...b,...d,rad);c.arcTo(...d,...e,rad);c.arcTo(...e,...a,rad);c.arcTo(...a,...b,rad);
+  c.closePath();fill(wall);
+  group(sin(Math.PI*k)*.76,()=>{
+   poly([...a,...b,...e],mix(p.white,p.beam,k));
+   line([...e,...b],p.white+'ac',1.15)
   });
  }
 }
-
-
-// Lighthouse and sail enter last. The rigging and lantern are drawn in local coordinates.
-function lantern() {
- const q=at(8.1,11.6);
- group(q,()=>{
-  c.translate(74,h+3);c.scale(q,q);
-  const shadow=p.hills[4],top=p.hills[5],lit=mode===2?'#dfa780':'#ffdf9c';
-  poly([-9,0,-5,-68,5,-68,10,0],shadow);
-  poly([-1,0,0,-68,5,-68,10,0],lit);
-  poly([-8,-19,8,-19,7,-33,-7,-33],p.hills[2]);
-  poly([0,-19,8,-19,7,-33,0,-33],p.sun[0]);
-  rect(-3,-49,3,6,shadow);rect(-4,-12,4,9,top);
-  poly([-7,-64,-10,-68,10,-68,6,-64],top);
-  rect(-10,-69,20,1.6,shadow);
-  rect(-6,-79,12,10,shadow);rect(-3,-78,8,8,p.light);
-  rect(-10,-75,20,.8,top);
-  for(let j=-10;j<=10;j+=4)rect(j-.35,-75,.7,7,top);
-  poly([-8,-79,0,-86,8,-79],top);line([0,-89,0,-84],top,1);circle(0,-89,.88,top);
-  group(.55+.4*cos(t*2),()=>{
-   poly([2,-76,132,-86,132,-63,2,-72],p.light+'3b');
-   glow(2,-74,22,p.light,.84);circle(2,-74,2.9,p.white)
+function inBoat(v,draw){
+ c.save();c.translate(v.x,v.y);c.rotate(v.roll);c.scale(v.scale,v.scale);draw();c.restore()
+}
+function wake(v){
+ if(v.wake<=0)return;
+ // Ripples broaden behind the stern. More completed tasks give a longer, denser wake.
+ const len=156*v.wake;
+ group(v.wake,()=>{
+  glow(-39,5,20,'#ffb44c',.74);
+  for(let j=0;j<3;j++){
+   const ribbon=[];
+   for(let n=0;n<=48;n++){
+    const u=n/48,x=-35-len*u,y=4+u*(10+8*j)+(.65+1.7*u)*sin(u*12-2.35*t+j*.72);
+    ribbon.push(x,y)
+   }
+   const shimmer=c.createLinearGradient(-35,0,-35-len,0);
+   shimmer.addColorStop(0,'#fff8cf');shimmer.addColorStop(.32,'#ffd071');
+   shimmer.addColorStop(1,'#ffb74200');line(ribbon,shimmer,2.85-j*.62)
+  }
+  seed=day.seed^5731;
+  const sparks=53+min(58,day.done*9);
+  for(let j=0;j<sparks;j++){
+   const u=(rng()+t*.094)%1,spread=2+u*17;
+   const x=-32-len*u,y=5+u*18+spread*(rng()*2-1)+sin(u*14-t*2)*1.25;
+   const rr=rng()*4+.7;
+   group(1-u*u,()=>ellipse(x,y,rr,.38+rng()*.82,j%3?'#ffe49a':'#fff4ce'))
+  }
+ })
+}
+function reflection(v){
+ group(at(8.2,10.45),()=>{
+  c.save();c.translate(v.x,v.y);c.scale(v.scale,v.scale);
+  wake(v);
+  seed=812;
+  for(let j=0;j<97;j++){
+    const depth=pow(rng(),1.48);
+    const x=sin(depth*26-t*2.3)*4+(rng()-.5)*(82-38*depth);
+    const highlight=day.boat.sail&&j%4===1;
+    const y=6+depth*82;
+    ellipse(x,y,1+rng()*(9-4*depth),.3+rng()*.97,
+       highlight?p.light+'98':p.hills[5]+(depth<.25?'af':'46'))
+  }
+  c.restore();
+ })
+}
+function rig(v){
+ const ink=p.hills[5],rise=v.mast;
+ group(at(8.78,10.35),()=>inBoat(v,()=>{
+   // Continuous curved gunwale, paint stripe, keel, cabin and an angled bowsprit.
+   c.beginPath();c.moveTo(-49,-10);c.quadraticCurveTo(-6,-.5,54,-16);
+   c.quadraticCurveTo(49,-7,36,1);c.quadraticCurveTo(4,8,-36,4);c.closePath();fill(ink);
+   c.beginPath();c.moveTo(-46,-8);c.quadraticCurveTo(1,-.25,51,-14);
+   c.strokeStyle=p.beam;c.lineWidth=1.8;c.stroke();
+   line([-47,-9,-53,-12],ink,1.2);line([36,-12,61,-19],ink,1.6);
+   line([-37,4,-29,5,15,4,36,1],p.hills[3],2);
+   rect(-26,-14,19,7,ink);line([-28,-14,-23,-17,-10,-17,-5,-14],ink,2);
+   for(let n=0;n<3;n++)rect(-23+n*5,-13,3,2.7,p.hills[2]);
+   rect(1,-12,10,5,ink);line([28,-12,28,-16,38,-16,38,-13],ink,1);
+   const tip=-9-96*rise;
+   line([-3,-5,-3,tip],ink,2.18);
+   line([-2.45,-8,-2.45,tip],p.light+'a6',.52);
+   line([-44,-9,-3,tip+3,53,-16],ink,.86);
+   line([0,tip+8,32,-13],p.hills[4],.58);
+   line([-42,-12-rise*7,-3,-11-rise*9],ink,1.9);
+   if(!day.boat.sail){
+     // Unfinished work stays at rest. The canvas remains furled on the boom.
+     line([-40,-14-rise*7,-23,-15-rise*8,-5,-15-rise*8],p.light,3.2);
+     for(let x=-37;x<-5;x+=8)line([x,-17-rise*8,x+1.1,-11-rise*8],ink,.9);
+   }
+   if(!day.boat.lamp)group(rise,()=>{
+      poly([-3,tip,-11,tip-2.9+sin(t*3),-21,tip-.8,-14,tip+3,-3,tip+4],red);
+   })
+ }))
+}
+// Outline of a tick opens on the mast, its short arm becoming the foot of the sail.
+// The centre seam and the curved edge move with the hull throughout the shot.
+function sail(v){
+ if(!day.boat.sail)return;
+ const k=v.cloth;
+ group(k,()=>inBoat(v,()=>{
+   const billow=1.6*sin(t*1.7+day.angle);
+   const head=-24-71*k,foot=-21,reach=-10-33*k;
+   const fabric=grad(head,foot,[p.white,'#ffdfa7',p.beam]);
+   c.beginPath();c.moveTo(-5.5,head);
+   c.bezierCurveTo(reach*.58,head+16*k,reach+billow,foot-32*k,reach,foot+1.5);
+   c.quadraticCurveTo(-24,foot-3,-5.5,foot-1);c.closePath();fill(fabric);
+   poly([-5.5,head,-11,foot-2,-5.5,foot-1],p.white+'b8');
+   c.beginPath();c.moveTo(-5.5,head);c.quadraticCurveTo(reach*.76,head+35*k,reach,foot+1.5);
+   c.strokeStyle='#fff5d9';c.lineWidth=1;c.stroke();
+   for(let j=1;j<=3;j++){
+    const f=j/4,yy=lerp(head,foot,f);
+    c.beginPath();c.moveTo(-6,yy);c.quadraticCurveTo(-9-13*f,yy-1.6,-6+f*(reach+7),yy+2.5);
+    c.strokeStyle=p.hills[2]+'69';c.lineWidth=.54;c.stroke()
+   }
+   // A second piece of canvas catches the wind when more than one task is done.
+   if(day.done>1){
+     const hi=-21-58*k,X=8+34*k;
+     c.beginPath();c.moveTo(1,hi);c.lineTo(X,-19);
+     c.quadraticCurveTo(26,-24,3,-19);c.quadraticCurveTo(11+billow,-47,1,hi);
+     c.closePath();fill(grad(hi,-19,[p.white,p.light,p.beam]));
+     poly([1,hi,X-9,-21,X,-19],p.white+'ae');
+     line([2,hi+4,X,-19],p.light,1.08)
+   }
+ }))
+}
+function guideLight(v){
+ if(!v.lamp)return;
+ group(v.lamp,()=>inBoat(v,()=>{
+   const y=-105,beat=.9+.1*cos(t*2.48);
+   glow(-3,y,34,'#ffb140',.70*beat);glow(-3,y,13,'#ffdd74',beat);
+   box(-6.4,y-4,6.8,8.4,2,'#ffdc79');circle(-3,y,2.75,'#fff9d6');
+   line([-7.4,y-4.4,1.4,y-4.4],p.hills[5],1.25);
+   line([-6.8,y+4.1,.8,y+4.1],p.hills[5],1.18);
+   line([-3,y-7.6,-3,y-5.1],p.hills[5],1);
+   line([-3,y-11,-3,y-9],p.white,.9);
+   for(let i of [-1,1])line([-3+8*i,y,-3+14*i,y],'#ffeb9e',1.3)
+ }))
+}
+function symbols(v){
+ // A marker beyond the three preview rows travels from the task summary at the right.
+ const shown=day.tasks.slice(0,day.boat.panels);
+ for(const state of ['done','later']){
+  const total=state==='done'?day.done:day.later;
+  if(!total)continue;
+  const origins=[];
+  shown.forEach((task,i)=>{if(task.state===state){
+   const a=layout.tasks[i];origins.push({x:a.x+17,y:a.y,delay:i*.17})
+  }});
+  if(total>origins.length)origins.push({x:330,y:H*.625,delay:.27});
+  origins.forEach((pt,i)=>{
+   const check=state==='done',front=check&&i%2===1;
+   const flight=at(6.75+pt.delay,check?9.9:10.8);
+   const open=at(9.05,11.5);
+   const x=lerp(pt.x,v.x+v.scale*(check?(front?5:-7):-3),flight);
+   const y=lerp(pt.y,v.y-v.scale*(check?23:105),flight)-sin(flight*Math.PI)*(24+9*i);
+   const opacity=at(6.02+pt.delay,6.7+pt.delay)*(1-at(check?10.45:10.59,check?11.92:11.68));
+   group(opacity,()=>{
+    const size=1+.47*sin(Math.PI*flight);
+    group(1-flight,()=>box(x-8,y-8,16,16,5,check?'#595271':'#efe5cd'));
+    if(check){
+     const a=lerp(-5*size,(front?37:-36)*v.scale,open);
+     const b=lerp(5*size,(front?-4:2)*v.scale,open);
+     const rise=lerp(5*size,(front?56:71)*v.scale,open);
+     line([x+a,y-1,x,y+4*(1-open),x+b,y-rise],p.hills[4]+'98',3.4);
+     line([x+a,y-1,x,y+4*(1-open),x+b,y-rise],mix('#fffaf4','#ffe589',flight),1.93);
+    }else{
+     group(1-at(8.68,10.2),()=>{
+      line([x-4,y+4,x+4,y-4,x-2,y-4], '#aa4b2c',1.7);
+      line([x+4,y-4,x+4,y+2],'#aa4b2c',1.6);
+     });
+     group(at(8.3,9.6),()=>{glow(x,y,14,'#ffad34',.96);circle(x,y,3.35,'#fff5ba')})
+    }
+   })
   })
- })
+ }
 }
-function yacht(){
- const k=at(10.35,14.4);
- group(k,()=>{
-  const x=lerp(426,303,at(9.8,15.8))-(t-15.8)*2.8;
-  const y=H*.747+sin(t*2.8)*1.4;
-  c.translate(x,y);
-  const hull=p.hills[5];
-  seed=32;
-  for(let i=0;i<64;i++){
-   const dy=rng()*66,xx=sin(dy*2+t*2)*3+(rng()-.5)*(51-dy*.58);
-   ellipse(xx,dy+4,1+rng()*7,.23+rng()*.72,i%3===0?p.light+'a1':hull+'7d')
-  }
-  c.rotate(sin(t*1.85)*.015);
-  line([-39,1,34,-2],hull,.8);
-  poly([-35,-3,-25,5,21,5,29,-3],hull);
-  line([-32,-2,-17,0,17,0],p.beam,1.5);
-  rect(-5,-75,1.2,75,hull);
-  line([-34,-2,-5,-71,23,-4],hull,.65);
-  line([-5,-8,24,-9],hull,1.5);
-  poly([-6,-62,-31,-7,-6,-10],p.light);
-  poly([-6,-62,-17,-17,-31,-7],p.beam);
-  c.beginPath();c.moveTo(-3,-69);c.quadraticCurveTo(17,-48,22,-11);c.lineTo(-3,-9);c.closePath();fill(grad(-69,-9,[p.white,p.light,p.beam]));
-  poly([-3,-66,-3,-9,1,-9],p.beam+'ab');
-  line([-3,-11,7,-38,11,-26],p.beam+'99',.8);
-  rect(0,-8,13,5,hull);rect(3,-7,4.2,2.2,p.light);
-  circle(18,-10,1.75,hull);line([18,-8,17,-4,13,-4],hull,2);
-  poly([-4,-73,5,-71+sin(t*7)*.7,10,-72,5,-68,-4,-70],red);
-  line([-30,7,-61,8],p.white+'ab',.7);line([13,8,39,6],p.light+'b7',.8)
- })
+function boat(){
+ group(1-at(5.16,6.38),()=>{
+   text('待办',28,H*.625,14,ink,600);
+   const desc=(day.later?'留到明天 '+day.later+'   ':'')+'已完成 '+day.done+' / '+day.tasks.length;
+   text(desc,362,H*.625,12,muted,400,'right')
+ });
+ const v=Coast.voyage(day,H,t);
+ if(!v)return;
+ if(t>8.2)reflection(v);
+ boatHull(v);
+ if(t>8.78){rig(v);sail(v);guideLight(v)}
+ if(t>6&&t<11.92)symbols(v)
 }
 function gulls(){
  group(at(7,12),()=>{
-  const size=[.68,1.2,.76,.52,.6];
+  const size=[.68,1.2,.76,.52,.6].slice(0,2+day.seed%4);
   for(let i=0;i<size.length;i++){
    c.save();
    c.translate(36+t*6.7+i*17-7*cos(i*14),H*(.355+.028*sin(i*33))+sin(i+t*.8)*4);
@@ -487,17 +549,18 @@ function endtitle(){
   ticks(W/2-10,y-30,20,bg,1.9);
  })
 }
-function paint(ctx,height,seconds,scene,poster=false) {
+function paint(ctx,height,seconds,scene,poster,model,positions) {
+ day=model;layout=positions||Coast.layout(height);
  c=ctx;H=height;h=H*.601;t=seconds;mode=scene;p=palettes[scene];
  c.save(); c.lineJoin='round';c.lineCap='round';
  sky();heading();arrival(0);arrival(1);mountains();
-  water();
+ water();
  if(mode===1)group(at(5.35,10),()=>{
   rect(0,h-89,W,147,grad(h-89,h+58,['#ffeccf00','#fff2d650','#fae8d600'],[0,.56,1]));
   seed=61;
   for(let i=0;i<25;i++)ellipse(rng()*415+t,h-58+rng()*87,12+90*rng(),.7+2*rng(),'#fff4e134');
  });
- shore();town();lantern();yacht();gulls();foreground();
+ boat();gulls();foreground();
  if(!poster)endtitle();
  texture();c.restore()
 }

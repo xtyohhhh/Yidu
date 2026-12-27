@@ -9,7 +9,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The same page also opens directly on desktop. For WebView, inline its two
+ * The same page also opens directly on desktop. For WebView, inline its
  * local scripts before the first paint so that every network load can be blocked.
  */
 final class StageDocument {
@@ -27,6 +27,8 @@ final class StageDocument {
 
     static String assemble(Files files) throws IOException {
         String html = new String(read(files, "index.html"), StandardCharsets.UTF_8);
+        String css = new String(read(files, "journal.css"), StandardCharsets.UTF_8);
+        html=html.replace("<link rel=\"stylesheet\" href=\"journal.css\">", "<style>"+css+"</style>");
         Matcher scripts = SCRIPT.matcher(html);
         StringBuffer out = new StringBuffer();
         int count = 0;

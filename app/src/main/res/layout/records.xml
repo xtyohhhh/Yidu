@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/paper" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="64dp"
+        android:paddingStart="16dp" android:paddingEnd="16dp" android:gravity="center_vertical">
+        <Button android:id="@+id/exit" style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content" android:layout_height="48dp"
+            android:text="@string/leave" android:textColor="@color/ink"/>
+        <TextView android:id="@+id/date" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:gravity="center" android:textColor="@color/ink" android:textSize="14sp"/>
+        <Button android:id="@+id/create" style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content" android:layout_height="48dp"
+            android:text="@string/create" android:textColor="@color/rust"/>
+    </LinearLayout>
+    <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="24dp" android:paddingEnd="24dp" android:textStyle="bold" android:textSize="28sp"
+        android:textColor="@color/ink" android:text="@string/all"/>
+    <TextView android:id="@+id/tip" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingTop="6dp" android:paddingBottom="18dp"
+        android:textSize="13sp" android:textColor="@color/dim" android:text="@string/tip"/>
+    <ListView android:id="@+id/entries" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:paddingEnd="22dp" android:paddingStart="22dp"
+        android:clipToPadding="false" android:divider="#D8D2CA" android:dividerHeight="1dp" />
+</LinearLayout>
