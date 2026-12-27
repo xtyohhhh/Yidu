@@ -78,8 +78,8 @@ test('same diary gives same landscape, text and time change drawing inputs',()=>
  const m=C.bake(add().days[day],day,995),old=C.bake(JSON.parse(JSON.stringify(add().days[day])),day,995);
  assert.deepEqual(m,old);assert.notEqual(m.seed,C.bake(add(J.fresh(),'下雨').days[day],day).seed);
  const late=C.bake(add(J.fresh(),'海边','note',1200).days[day],day);
- assert.notDeepEqual(m.ridge,late.ridge);assert.notDeepEqual(m.bars,late.bars);
- const demo=C.bake(J.sample(),day);assert.equal(demo.lamps,2);assert.equal(demo.later,1)
+ assert.notDeepEqual(m.ridge,late.ridge);assert.notDeepEqual(m.chart,late.chart);
+ const demo=C.bake(J.sample(),day);assert.equal(demo.done,2);assert.equal(demo.later,1)
 });
 test('native persistence passes both calendar changes in one delta',()=>{
  let b=add(J.fresh(),'写作业','todo');
@@ -91,4 +91,63 @@ test('native persistence passes both calendar changes in one delta',()=>{
  }});
  const c=J.update(layer,b,jan,{type:'sync'},0);
  assert.equal(calls,1);assert.equal(c.rev,b.rev+1)
+});
+test('the chart baseline and rolling horizon share a single expanding line',()=>{
+ for(const h of [591,642,790,932]){
+   assert.deepEqual(C.axis(h,0),{x:29,w:332,y:h*.534,f:0});
+   let old=C.axis(h,0);
+   for(let i=1;i<=180;i++){
+    let a=C.axis(h,i/10);
+    assert.ok(a.x<=old.x&&a.w>=old.w&&a.y>=old.y);
+    assert.ok(a.y-old.y<h*.003);
+    old=a
+   }
+   assert.equal(old.x,-3);assert.equal(old.w,396);
+   assert.ok(Math.abs(old.y-h*.601)<1e-6);
+ }
+});
+function materialize(states){
+ const items=states.map((state,i)=>({id:'task'+i,state,kind:'todo',text:'第'+i+'件事',at:450+i}));
+ return C.bake({...J.empty(),items},day,1130)
+}
+test('empty and note-only days leave the sea open, even in wallpaper and history frames',()=>{
+ for(const page of [J.empty(),add().days[day]]){
+    const d=C.bake(page,day);
+    assert.equal(d.boat,null);
+    for(const s of [0,7.5,9,11.9,15.4,17.3,18])assert.equal(C.voyage(d,790,s),null)
+ }
+});
+test('a single boat reflects completed work separately from postponed tasks',()=>{
+ const cases=[['open'],['done'],['later'],['done','later'],['open','open','later'],['done','done','done']];
+ for(const states of cases){
+    const d=materialize(states),b=C.voyage(d,790,18);
+    assert.equal(b.mast,1);
+    assert.equal(b.cloth===1,states.includes('done'));
+    assert.equal(b.wake>0,states.includes('done'));
+    assert.equal(b.travel>0,states.includes('done'));
+    assert.equal(b.lamp===1,states.includes('later'));
+    assert.equal(d.boat.panels,Math.min(states.length,3))
+ }
+ assert.ok(materialize(['done','done']).boat.wake>materialize(['done']).boat.wake);
+});
+test('offscreen tasks matter; changing only the status leaves the shore, sky and weather stable',()=>{
+ const a=materialize(['open','open','open','open','open']);
+ const b=materialize(['done','later','open','open','open']);
+ assert.deepEqual(b.tasks.slice(0,3),a.tasks.slice(0,3));
+ assert.deepEqual(b.chart,a.chart);assert.deepEqual(b.ridge,a.ridge);assert.equal(b.seed,a.seed);
+ assert.equal(b.boat.panels,3);assert.equal(b.boat.lamp,true);assert.equal(b.boat.sail,true)
+});
+test('forward and reverse motion agree; boat stays in frame and approaches open water',()=>{
+ const d=materialize(['done','later','done']);
+ for(const h of [591,642,790,980]){
+   const frames=Array.from({length:541},(_,i)=>C.voyage(d,h,i/30));
+   for(let i=540;i>=0;i--){
+     const v=frames[i];
+     assert.deepEqual(v,C.voyage(d,h,i/30));
+     assert.ok(v.x-55*v.scale>0&&v.x+62*v.scale<390);
+     assert.ok(v.y-107*v.scale>h*.55&&v.y+7*v.scale<h*.81);
+     if(i)assert.ok(Math.abs(v.x-frames[i-1].x)<1)
+   }
+   assert.ok(frames[540].x>frames[320].x&&frames[540].y<frames[320].y)
+ }
 });

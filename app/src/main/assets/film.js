@@ -46,7 +46,7 @@ function createFilm({onItem,onEmpty,onFinish,onLight,onStory,onBack,notice}){
    if(blank)return;
    for(let i=0;i<2;i++)if(scene.notes[i]||i===0)putLabel(scene.notes[i],boxes.notes[i],'note',i);
    for(let i=0;i<3;i++)if(scene.tasks[i]||i===0)putLabel(scene.tasks[i],boxes.tasks[i],'todo',i);
-   // Actual button rectangles are the starting coordinates of moving clouds and buildings.
+   // Actual button rectangles are the starting coordinates of moving clouds and hull segments.
    const frame=art.getBoundingClientRect();
    for(const {el,task,i} of labels){
      const r=el.getBoundingClientRect(), scale=390/frame.width;
@@ -58,8 +58,8 @@ function createFilm({onItem,onEmpty,onFinish,onLight,onStory,onBack,notice}){
    const scale=art.width/390;ctx.setTransform(scale,0,0,scale,0,0);
    printFilm.paint(ctx,H,blank?15.4:sec,color,blank,scene,boxes);
    for(const {el,task,i,live} of labels){
-     let start=!live?.05:task?5.8+i*.49:.35+i*.55;
-     let k=Math.max(0,Math.min(1,(sec-start)/(!live?.48:task?.65:1.15)));
+     let start=!live ? .05 : task ? 6.05+i*.17 : .35+i*.55;
+     let k=Math.max(0,Math.min(1,(sec-start)/(!live ? .48 : task ? .78 : 1.15)));
      el.style.opacity=String(1-k);el.tabIndex=active?-1:0;
      el.style.transform='translateY('+(-k*(task?3:7))+'px)';
      el.hidden=!live&&active;
@@ -71,7 +71,7 @@ function createFilm({onItem,onEmpty,onFinish,onLight,onStory,onBack,notice}){
     $('forward').textContent=playing>0?'暂停':sec>=D?'重播':'播放';
     $('reverse').textContent=playing<0?'暂停':'倒放';
     film.classList.toggle('light',sec<7.65);
-    $('save').disabled=sec<10.8;
+    $('save').disabled=sec<11.9;
    }
  }
  function wake(){
@@ -120,7 +120,7 @@ function createFilm({onItem,onEmpty,onFinish,onLight,onStory,onBack,notice}){
  function still(canvas,model){
    const k=canvas.width/390,dc=canvas.getContext('2d',{alpha:false});
    dc.setTransform(k,0,0,k,0,-k*268);
-   printFilm.paint(dc,642,15.7,model.color,true,model)
+   printFilm.paint(dc,642,17.3,model.color,true,model)
  }
  $('surface').onclick=()=>playing?pause():play();
  $('back').onclick=()=>{pause();onBack()};

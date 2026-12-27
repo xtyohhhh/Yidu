@@ -62,9 +62,16 @@ def run(chrome, html, out, package=None):
         click('#records');assert query('.row').count()==5;photo(p,'entries');click('#dismiss')
         click('#finish');p.wait_for_timeout(460);assert p.evaluate('showcase.progress()')>0
         click('#surface');before=p.evaluate('showcase.progress()');p.wait_for_timeout(130);assert p.evaluate('showcase.progress()')==before
-        moment(p,.377);photo(p,'wave')
+        moment(p,7.8/18);photo(p,'wave')
+        for sec, name in [(8.7,'fold'),(10.5,'hoist'),(13.45,'glow')]:
+            moment(p,sec/18); photo(p,name)
+            frame=pixels(p);moment(p,.9);moment(p,sec/18)
+            assert pixels(p)==frame, 'Backward seek changed '+name
         moment(p,1);photo(p,'sunset');orig=pixels(p)
-        click('#about');photo(p,'map');query('#body .setting').nth(2).click()
+        click('#about');photo(p,'map')
+        for cue in ['横轴铺成海浪','待办拼成船身','勾号扬帆','点亮桅灯']:
+            assert cue in query('#body').inner_text(),cue
+        query('#body .setting').nth(2).click()
         assert abs(p.evaluate('showcase.progress()')-7.5/18)<.01
         moment(p,1)
         click('#reverse');p.wait_for_timeout(500);assert p.evaluate('showcase.progress()')<.999
@@ -106,6 +113,34 @@ def run(chrome, html, out, package=None):
         click('#body .primary');assert db()['days']['2026-12-25']['items'][0]['text'].startswith('过了')
         p.context.close()
         result['replays']=True
+        # Same date and content, only task status changes. A replay must be seekable both ways.
+        palette=show(390,790)
+        status_images={}
+        for state,states in [('none',[]),('open',['open']),('sail',['done']),('lamp',['later']),
+                             ('both',['done','later']),('hidden',['open','open','open','done','later'])]:
+            palette.evaluate("""states=>{
+                const sample=Journal.sample();
+                sample.items=sample.items.slice(0,2).concat(states.map((state,i)=>({
+                    id:'item'+i,kind:'todo',text:'待办'+(i+1),state,at:15*60-i
+                })));
+                localStorage.setItem('art.pocket.yidu.v1',JSON.stringify({v:1,rev:42,days:{'2026-12-21':sample}}));
+            }""",states)
+            palette.reload()
+            palette.locator('#finish').click();moment(palette,1)
+            photo(palette,'case-'+state)
+            status_images[state]=pixels(palette)
+            palette.locator('#about').click()
+            cues=palette.locator('#body').inner_text()
+            assert ('待办拼成船身' in cues)==bool(states)
+            assert ('勾号扬帆' in cues)==('done' in states)
+            assert ('桅灯' in cues)==('later' in states)
+            assert '灯塔' not in cues and '潮汐' not in cues
+            palette.locator('#dismiss').click()
+            moment(palette,.34);moment(palette,1)
+            assert status_images[state]==pixels(palette)
+        assert len(set(status_images.values()))==6
+        result['sailCases']=list(status_images)
+        palette.context.close()
         if package:
             data=json.dumps({'v':1,'rev':1,'days':{'2026-12-21':first}},ensure_ascii=False)
             mock="""let db=DATA;window.PocketDiary={readBook(){return JSON.stringify(db)},setting(){return -1},writeDays(rev,delta){if(rev!==db.rev)return 'stale';Object.assign(db.days,JSON.parse(delta));db.rev++;return 'ok'},openEditor(...args){window.wrote=args},openList(...args){window.listed=args}};window.PocketArt={savePng(data){window.png=data}}""".replace('DATA',data)

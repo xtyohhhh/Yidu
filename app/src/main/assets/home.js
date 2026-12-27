@@ -46,7 +46,7 @@
  function applyAndHome(act){
    if(!apply(act))return;
    dismiss();today();
-   if(act.type==='later')toast(book.days[current].items.find(i=>i.id===act.id)?.state==='later'?'已为明天点亮灯塔':'已取消顺延');
+   if(act.type==='later')toast(book.days[current].items.find(i=>i.id===act.id)?.state==='later'?'已留到明天，船上会亮起桅灯':'已取消顺延');
    if(act.type==='save')toast(act.id?'修改已保存':'已记下');
    if(act.type==='remove')toast('已删除')
  }
@@ -189,7 +189,13 @@
    const body=sheet('这片海的来处');
    const demo=view==='demo';
    body.append(node('p','',demo?'示例里的记录是虚构的，不会放入你的海岸。':'收起于 '+J.clock(s.at)+'，最初的光景是'+J.names[s.color]+'。切换预览不会改写它。'));
-   const cues=[['随记变成云',s.notes.length+' 条',3.1],['时刻起伏成山',s.rows.length+' 笔',6],['节奏化成波浪','一天的疏密',7.5],['完成一件，点一盏灯',s.done+' 件',10.8],['留给明天的灯塔',s.later?s.later+' 件':'今天不点灯',13.4]];
+   const cues=[[s.notes.length?'随记变成云':'天空留白',s.notes.length+' 条随记',3.1],['记录起伏成山',s.rows.length+' 笔',6],['横轴铺成海浪','一天的节奏',7.5]];
+   if(s.boat){
+     cues.push(['待办拼成船身',s.tasks.length+' 件',8.7]);
+     if(s.done) cues.push(['勾号扬帆，划出金色航迹',s.done+' 件完成',14.8]);
+     if(s.later) cues.push(['为明天点亮桅灯',s.later+' 件顺延',12.2]);
+     if(!s.done) cues.push(['收帆静泊','今天尚未勾选',15.6]);
+   } else cues.push(['没有待办，海面留白','静海',15.6]);
    for(const [name,desc,sec] of cues){
     const b=button('','setting',()=>{dismiss();film.seek(sec/18)});
     b.append(node('strong','',name),node('small','',desc+'　›'));body.append(b)
