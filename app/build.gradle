@@ -5,11 +5,11 @@ android {
     namespace = 'art.pocket.yidu'
     compileSdk = 37
     defaultConfig {
-        applicationId = 'art.pocket.yidu'
+        applicationId = 'art.pocket.yidu.journal'
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = '0.1'
+        versionCode = 2
+        versionName = '0.2'
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -24,5 +24,24 @@ android {
             shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
         }
+    }
+}
+dependencies {
+    implementation 'androidx.activity:activity:1.10.1'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+// Optional host-side Android tests. Ordinary release builds never need an SDK image for them.
+if (providers.gradleProperty('nativeTests').isPresent()) {
+    android.sourceSets.test.java.srcDir 'src/nativeTest/java'
+    android.testOptions.unitTests.includeAndroidResources = true
+    dependencies {
+        testImplementation 'org.robolectric:robolectric:4.18'
+    }
+    def homeForTests = providers.gradleProperty('roboHome').orNull
+    tasks.withType(Test).configureEach {
+        maxHeapSize = '1200m'
+        if (homeForTests) systemProperty 'user.home', homeForTests
+        systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
     }
 }

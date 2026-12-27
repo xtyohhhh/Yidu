@@ -11,7 +11,8 @@ import java.util.function.Consumer;
 final class LocalPages extends WebViewClient {
     static final String ORIGIN = "https://Yidu.invalid/".toLowerCase(java.util.Locale.ROOT);
     private final Consumer<WebView> retry;
-    LocalPages(Consumer<WebView> retry) { this.retry = retry; }
+    private final Runnable ready;
+    LocalPages(Consumer<WebView> retry,Runnable ready) { this.retry=retry;this.ready=ready; }
 
     @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
         return true;
@@ -25,6 +26,7 @@ final class LocalPages extends WebViewClient {
     @Override public void onPageFinished(WebView view, String url) {
         view.evaluateJavascript("typeof window.showcase === 'object'", result -> {
             if (!"true".equals(result)) view.post(() -> retry.accept(view));
+            else ready.run();
         });
     }
 

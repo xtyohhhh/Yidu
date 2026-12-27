@@ -1,7 +1,12 @@
 package art.pocket.yidu;
 
 import android.annotation.SuppressLint;
-import android.app.Activity;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import android.content.Intent;
+import org.json.JSONObject;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -15,14 +20,61 @@ import android.webkit.WebView;
 import android.widget.TextView;
 
 /** Full-screen stage for the bundled, offline animation. */
-public final class MainActivity extends Activity {
+public final class MainActivity extends ComponentActivity {
     private WebView stage;
+    private boolean pageOpen;
+    private boolean sending;
+    private String pending;
+    private final ActivityResultLauncher<Intent> editor=registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),result -> {
+                pageOpen=false;
+                Intent data=result.getData();
+                if(result.getResultCode()==RESULT_OK&&data!=null){
+                    pending=data.getStringExtra("change");
+                    sendPending();
+                }
+            });
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        if (saved!=null) pending=saved.getString("pending");
+        getOnBackPressedDispatcher().addCallback(this,new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() { back(); }
+        });
         openStage();
+    }
+
+    void openPage(Intent page) {
+        if(isFinishing()||isDestroyed()||pageOpen)return;
+        pageOpen=true;
+        editor.launch(page);
+    }
+
+    private void sendPending(){
+        if(stage==null||pending==null||sending)return;
+        sending=true;
+        String change=pending;
+        // Pass edits as JSON string data, never as executable source.
+        String script="!!(window.showcase && window.showcase.accept(JSON.parse("+
+            JSONObject.quote(change)+")))";
+        stage.evaluateJavascript(script,res->{
+            sending=false;
+            if("true".equals(res)&&change.equals(pending))pending=null;
+        });
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out){
+        if(pending!=null)out.putString("pending",pending);
+        super.onSaveInstanceState(out);
+    }
+
+    private void back(){
+        if(stage==null){finish();return;}
+        stage.evaluateJavascript("window.showcase && window.showcase.back()",reply->{
+            if(!"true".equals(reply))finish();
+        });
     }
 
     @SuppressLint("SetJavaScriptEnabled") // LocalPages only serves packaged assets.
@@ -39,8 +91,9 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setTextZoom(100);
-        stage.setWebViewClient(new LocalPages(this::showRetry));
+        stage.setWebViewClient(new LocalPages(this::showRetry,this::sendPending));
         stage.addJavascriptInterface(new Artwork(getApplicationContext()), "PocketArt");
+        stage.addJavascriptInterface(new DiaryBridge(this),"PocketDiary");
         setContentView(stage);
         try {
             String html = StageDocument.assemble(getAssets()::open);
@@ -81,15 +134,17 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (stage != null) stage.onResume();
+        if (stage != null) {stage.onResume(); sendPending();}
     }
 
     private void closeStage() {
         if (stage == null) return;
         if (stage.getParent() instanceof ViewGroup parent) parent.removeView(stage);
         stage.removeJavascriptInterface("PocketArt");
+        stage.removeJavascriptInterface("PocketDiary");
         stage.destroy();
         stage = null;
+        sending = false;
     }
 
     @Override protected void onDestroy() {
